@@ -2,6 +2,7 @@ from django.urls import include, path
 
 from apps.qna.views import answer_views
 from apps.qna.views.category_views import CategoryListAPIView
+from apps.qna.views.question_views import QuestionAPIView
 
 urlpatterns = [
     # 답변
@@ -32,4 +33,6 @@ urlpatterns = [
     ),
     # 카테고리
     path("categories", CategoryListAPIView.as_view(), name="category-list"),
+    # 질문
+    path("questions", QuestionAPIView.as_view(), name="questions"),
 ]

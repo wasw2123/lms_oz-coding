@@ -1,0 +1,5 @@
+INITIAL_KEY = "qna_initial:{question_id}"
+LOCK_KEY = "qna_lock:{key}"
+QNA_KEY = "qna_chat:{user_id}:{question_id}"
+SESSION_KEY = "qna_session:{user_id}"
+CS_KEY = "cs_chat:{user_id}"

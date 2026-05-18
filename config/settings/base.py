@@ -2,6 +2,8 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from botocore.config import Config
+from celery.schedules import crontab  # type: ignore[import-untyped]
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -32,9 +34,12 @@ THIRD_PARTY_APPS = [
 ]
 
 # 추가한 도메인별 앱을 줄바꿈, 쉼표를 사용하여 나열.
-CUSTOM_APPS = []
+CUSTOM_APPS: list[str] = ["apps.users", "apps.core", "apps.qna", "apps.posts", "apps.exams", "apps.courses"]
+
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + CUSTOM_APPS
+
+AUTH_USER_MODEL = "users.User"
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
@@ -84,6 +89,7 @@ for key, value in DATABASES.items():
     if key != "ENGINE":
         if not value:
             raise ValueError(f"Database {key} is empty")
+
 
 # Redis Settings
 REDIS_HOST = os.getenv("REDIS_HOST")
@@ -167,6 +173,7 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
+    "EXCEPTION_HANDLER": "apps.core.utils.exception_handler.custom_exception_handler",
 }
 
 # drf-spectacular 관련 설정
@@ -224,3 +231,24 @@ AWS_S3_REGION = os.getenv("AWS_S3_REGION", "")
 AWS_S3_ACCESS_KEY_ID = os.getenv("AWS_S3_ACCESS_KEY_ID", "")
 AWS_S3_SECRET_ACCESS_KEY = os.getenv("AWS_S3_SECRET_ACCESS_KEY", "")
 AWS_S3_BUCKET_NAME = os.getenv("AWS_S3_BUCKET_NAME", "")
+AWS_S3_CONFIG = Config(s3={"addressing_style": "virtual"})
+
+
+# FRONTEND_REDIRECT_URI
+FRONTEND_REDIRECT_URI = os.getenv("FRONTEND_SOCIAL_REDIRECT_URL")
+
+CELERY_BROKER_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/2"
+CELERY_RESULT_BACKEND = f"redis://{REDIS_HOST}:{REDIS_PORT}/3"
+CELERY_TIMEZONE = "Asia/Seoul"
+
+CELERY_BEAT_SCHEDULE = {
+    "delete-expired-withdrawn-users": {
+        "task": "apps.users.tasks.delete_expired_withdrawn_users",
+        "schedule": crontab(hour=0, minute=0),
+    },
+}
+
+
+# LLM API Settings
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
